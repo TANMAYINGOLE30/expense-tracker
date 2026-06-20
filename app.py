@@ -2,7 +2,7 @@ from fastapi import FastAPI, Request, Form, Depends
 from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy import create_engine, String, Float, select, delete, update, func
+from sqlalchemy import create_engine, String, Float, select, func, delete, update
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker, Session
 import jwt
 import bcrypt
@@ -13,6 +13,10 @@ import base64
 import matplotlib
 matplotlib.use("Agg")  # so matplotlib does not try to open a window
 import matplotlib.pyplot as plt
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
 
 # ==========================================
 # 1. SECURITY & JWT CONFIGURATION
@@ -41,7 +45,13 @@ def create_access_token(data: dict):
 # ==========================================
 # 2. DATABASE SETUP
 # ==========================================
-engine = create_engine("sqlite:///expense_tracker.db", connect_args={"check_same_thread": False})
+DATABASE_URL = os.getenv("DATABASE_URL")
+
+if DATABASE_URL:
+    engine = create_engine(DATABASE_URL)
+else:
+    engine = create_engine("sqlite:///expense_tracker.db", connect_args={"check_same_thread": False})
+
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
@@ -144,7 +154,6 @@ def fig_to_base64(fig):
 
 
 def make_category_pie_chart(category_totals):
-    """category_totals: dict like {"Food": 1200, "Transport": 400}"""
     if not category_totals:
         return None
     labels = list(category_totals.keys())
@@ -156,7 +165,6 @@ def make_category_pie_chart(category_totals):
 
 
 def make_monthly_trend_chart(month_totals):
-    """month_totals: dict like {"2026-01": 3000, "2026-02": 4200} ordered oldest -> newest"""
     if not month_totals:
         return None
     months = list(month_totals.keys())
@@ -259,14 +267,11 @@ def dashboard(request: Request, current_user: User = Depends(get_current_user),
     budgets = get_user_budgets(db, current_user.id, month)
     budget_map = {b.category: b.limit_amount for b in budgets}
 
-    # Compute total budget for the selected month using a DB-side SUM to avoid
-    # accidentally aggregating across months or duplicate rows.
     total_budget_val = db.scalar(select(func.sum(Budget.limit_amount)).where(
         Budget.user_id == current_user.id, Budget.month == month
     ))
     total_budget = float(total_budget_val or 0.0)
 
-    # Build a comparison row per category that actually has a budget or spending
     comparison_rows = []
     all_categories_seen = set(list(budget_map.keys()) + list(category_totals.keys()))
     for cat in CATEGORIES:
@@ -463,12 +468,8 @@ def reset_user_data(request: Request, current_user: User = Depends(get_current_u
     if not current_user:
         return JSONResponse({"error": "unauthenticated"}, status_code=401)
 
-    # delete all expenses for this user
     db.execute(delete(Expense).where(Expense.user_id == current_user.id))
-
-    # set all budgets for this user to zero
     db.execute(update(Budget).where(Budget.user_id == current_user.id).values(limit_amount=0.0))
-
     db.commit()
     return JSONResponse({"success": True})
 
@@ -485,7 +486,6 @@ def reports_page(request: Request, month: Optional[str] = None,
 
     all_expenses = get_user_expenses(db, current_user.id)
 
-    # Build the list of months the user actually has data for (for the dropdown)
     available_months = sorted({e.date[:7] for e in all_expenses}, reverse=True)
     selected_month = month or (available_months[0] if available_months else current_month_str())
 
@@ -496,7 +496,6 @@ def reports_page(request: Request, month: Optional[str] = None,
     for e in month_expenses:
         category_totals[e.category] = category_totals.get(e.category, 0) + e.amount
 
-    # Trend over the last 6 months that have data
     month_totals = {}
     for e in all_expenses:
         key = e.date[:7]
