@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Reports - Expense Tracker{% endblock %}
+{% block content %}
+
+<h2 class="page-title">Reports</h2>
+
+<div class="filter-bar">
+    <form method="get" action="/reports">
+        <div class="form-group" style="margin-bottom:0;">
+            <label for="month">Select Month</label>
+            {% if available_months %}
+            <select id="month" name="month">
+                {% for m in available_months %}
+                <option value="{{ m }}" {% if m == selected_month %}selected{% endif %}>{{ m }}</option>
+                {% endfor %}
+            </select>
+            {% else %}
+            <input type="month" id="month" name="month" value="{{ selected_month }}">
+            {% endif %}
+        </div>
+        <button type="submit">View</button>
+    </form>
+</div>
+
+<div class="summary-grid">
+    <div class="summary-box">
+        <div class="label">Total Spent ({{ selected_month }})</div>
+        <div class="value">₹{{ "%.2f"|format(total_spent) }}</div>
+    </div>
+</div>
+
+<div class="two-col">
+    <div class="card">
+        <h3>Category Breakdown</h3>
+        {% if bar_chart %}
+        <img class="chart-img" src="data:image/png;base64,{{ bar_chart }}" alt="Spending by category bar chart">
+        {% else %}
+        <p class="empty-state">No expenses recorded for this month.</p>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <h3>Spending Trend (Last 6 Months)</h3>
+        {% if trend_chart %}
+        <img class="chart-img" src="data:image/png;base64,{{ trend_chart }}" alt="Monthly spending trend chart">
+        {% else %}
+        <p class="empty-state">Not enough data yet to show a trend.</p>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card">
+    <h3>Transactions for {{ selected_month }}</h3>
+    {% if month_expenses %}
+    <table>
+        <tr>
+            <th>Date</th>
+            <th>Category</th>
+            <th>Description</th>
+            <th>Amount</th>
+        </tr>
+        {% for e in month_expenses %}
+        <tr>
+            <td>{{ e.date }}</td>
+            <td><span class="category-tag">{{ e.category }}</span></td>
+            <td>{{ e.description }}</td>
+            <td>₹{{ "%.2f"|format(e.amount) }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% else %}
+    <p class="empty-state">No transactions for this month.</p>
+    {% endif %}
+</div>
+
+{% endblock %}

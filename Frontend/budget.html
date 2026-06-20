@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Budget - Expense Tracker{% endblock %}
+{% block content %}
+
+<h2 class="page-title">Monthly Budget — {{ month }}</h2>
+
+<div class="card" style="max-width: 600px;">
+    <p>Set how much you plan to spend in each category for the selected month. Leave a field as 0 if you don't want to set a limit for that category.</p>
+    <form method="post" action="/budget">
+        <div class="form-group">
+            <label for="month_picker">Month</label>
+            <input type="month" id="month_picker" name="month" value="{{ month }}">
+        </div>
+        {% for cat in categories %}
+        <div class="form-group">
+            <label for="budget_{{ cat }}">{{ cat }} (₹)</label>
+            <input type="number" step="0.01" min="0" id="budget_{{ cat }}" name="budget_{{ cat }}"
+                   value="{{ budget_map.get(cat, 0) }}">
+        </div>
+        {% endfor %}
+        <button type="submit">Save Budgets</button>
+    </form>
+</div>
+
+{% endblock %}

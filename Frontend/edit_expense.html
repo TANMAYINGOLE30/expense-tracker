@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Edit Expense - Expense Tracker{% endblock %}
+{% block content %}
+
+<h2 class="page-title">Edit Expense</h2>
+
+<div class="card" style="max-width: 500px;">
+    {% if expense %}
+    <form method="post" action="/expenses/edit/{{ expense.id }}">
+        <div class="form-group">
+            <label for="amount">Amount (₹)</label>
+            <input type="number" id="amount" name="amount" step="0.01" min="0" value="{{ expense.amount }}" required>
+        </div>
+        <div class="form-group">
+            <label for="category">Category</label>
+            <select id="category" name="category" required>
+                {% for cat in categories %}
+                <option value="{{ cat }}" {% if cat == expense.category %}selected{% endif %}>{{ cat }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="description">Description</label>
+            <input type="text" id="description" name="description" value="{{ expense.description }}" required>
+        </div>
+        <div class="form-group">
+            <label for="expense_date">Date</label>
+            <input type="date" id="expense_date" name="expense_date" value="{{ expense.date }}" required>
+        </div>
+        <button type="submit">Update Expense</button>
+        <a href="/expenses" class="btn btn-secondary">Cancel</a>
+    </form>
+    {% else %}
+    <p class="empty-state">Expense not found.</p>
+    {% endif %}
+</div>
+
+{% endblock %}

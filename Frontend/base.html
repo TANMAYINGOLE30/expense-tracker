@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{% block title %}Expense Tracker{% endblock %}</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+    <div class="navbar">
+        <div class="brand">Expense Tracker</div>
+        <div class="nav-links">
+            <a href="/">Dashboard</a>
+            <a href="/expenses">Expenses</a>
+            <a href="/expenses/add">Add Expense</a>
+            <a href="/budget">Budget</a>
+            <a href="/reports">Reports</a>
+            <a href="/logout">Logout</a>
+        </div>
+        <div class="theme-toggle">
+            <label class="switch">
+                <input type="checkbox" id="theme-toggle-checkbox">
+                <span class="slider"></span>
+            </label>
+            <span class="theme-label">Day Mode</span>
+            <button id="reset-data-btn" class="btn btn-danger" title="Reset all your expenses and budgets">Reset Data</button>
+        </div>
+        {% if current_user %}
+        <div class="nav-user">Hi, {{ current_user.name }}</div>
+        {% endif %}
+    </div>
+
+    <div class="container">
+        {% block content %}{% endblock %}
+    </div>
+
+    <script>
+        const themeToggle = document.getElementById('theme-toggle-checkbox');
+        const themeLabel = document.querySelector('.theme-label');
+        const themeKey = 'expense-tracker-theme';
+
+        function setTheme(isNight) {
+            document.body.classList.toggle('theme-night', isNight);
+            document.body.classList.toggle('theme-day', !isNight);
+            localStorage.setItem(themeKey, isNight ? 'night' : 'day');
+            themeToggle.checked = isNight;
+            themeLabel.textContent = isNight ? 'Night Mode' : 'Day Mode';
+        }
+
+        themeToggle.addEventListener('change', () => setTheme(themeToggle.checked));
+
+        const savedTheme = localStorage.getItem(themeKey) || 'day';
+        setTheme(savedTheme === 'night');
+
+        // Reset data button handler
+        const resetBtn = document.getElementById('reset-data-btn');
+        if (resetBtn) {
+            resetBtn.addEventListener('click', async () => {
+                const ok = confirm('This will DELETE all your expenses and set budgets to zero. Are you sure?');
+                if (!ok) return;
+                resetBtn.disabled = true;
+                const original = resetBtn.textContent;
+                resetBtn.textContent = 'Resetting...';
+                try {
+                    const resp = await fetch('/reset', { method: 'POST', credentials: 'same-origin' });
+                    if (resp.ok) {
+                        alert('All expenses deleted and budgets set to zero.');
+                        window.location.reload();
+                    } else if (resp.status === 401) {
+                        alert('Not authorized. Please log in.');
+                        window.location.href = '/login';
+                    } else {
+                        const data = await resp.json().catch(() => ({}));
+                        alert('Reset failed: ' + (data.error || resp.statusText || 'unknown'));
+                    }
+                } catch (err) {
+                    alert('Network error: ' + err.message);
+                } finally {
+                    resetBtn.disabled = false;
+                    resetBtn.textContent = original;
+                }
+            });
+        }
+    </script>
+</body>
+</html>

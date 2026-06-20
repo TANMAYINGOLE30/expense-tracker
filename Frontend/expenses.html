@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Expenses - Expense Tracker{% endblock %}
+{% block content %}
+
+<h2 class="page-title">All Expenses</h2>
+
+<div class="filter-bar">
+    <form method="get" action="/expenses">
+        <div class="form-group" style="margin-bottom:0;">
+            <label for="category">Category</label>
+            <select name="category" id="category">
+                <option value="">All Categories</option>
+                {% for cat in categories %}
+                <option value="{{ cat }}" {% if cat == selected_category %}selected{% endif %}>{{ cat }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+            <label for="month">Month</label>
+            <input type="month" id="month" name="month" value="{{ selected_month }}">
+        </div>
+        <button type="submit">Filter</button>
+        <a href="/expenses" class="btn btn-secondary">Clear</a>
+    </form>
+</div>
+
+<div class="card">
+    {% if expenses %}
+    <table>
+        <tr>
+            <th>Date</th>
+            <th>Category</th>
+            <th>Description</th>
+            <th>Amount</th>
+            <th>Actions</th>
+        </tr>
+        {% for e in expenses %}
+        <tr>
+            <td>{{ e.date }}</td>
+            <td><span class="category-tag">{{ e.category }}</span></td>
+            <td>{{ e.description }}</td>
+            <td>₹{{ "%.2f"|format(e.amount) }}</td>
+            <td class="actions">
+                <a href="/expenses/edit/{{ e.id }}">Edit</a>
+                <a href="/expenses/delete/{{ e.id }}" style="color: var(--danger);">Delete</a>
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% else %}
+    <p class="empty-state">No expenses found. <a href="/expenses/add">Add one now</a>.</p>
+    {% endif %}
+</div>
+
+{% endblock %}
